@@ -16,7 +16,7 @@ cool problem.
 A is at 0,0
 B is between A and C
 C is between B and D
-B is -2,0 from D
+D is -4,0 from A
 """
 from collections import defaultdict
 import numpy as np

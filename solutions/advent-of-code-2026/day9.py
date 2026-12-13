@@ -28,20 +28,41 @@ n = int(input())
 board = [list(input()) for i in range(n)]
 status = [[[UNKNOWN, UNKNOWN, UNKNOWN, UNKNOWN] for i in range(n)] for j in range(n)]
 
-def disp(mat):
+par = {}
+def get_parent(x):
+    if x not in par:
+        par[x] = x
+    
+    if par[x] == x:
+        return x
+    
+    par[x] = get_parent(par[x])
+    return par[x]
+def union(x, y):
+    par[get_parent(x)] = get_parent(y)
+
+def disp(mat, show_par=False):
     assert(len(mat) == len(mat[0]))
     for row in range(len(mat)):
         for col in range(len(mat)):
-            print(mat[row][col], end=' ')
+            print(get_parent((row, col)) if show_par else mat[row][col], end='')
         print()
 
-def out(i):
+# def printAll():
+#     disp(board)
+#     disp(status)
+#     disp(board, show_par=True)
+#     print()
+
+def is_out(i):
     return i < 0 or i >= n
 
 processed = set()
 def process(row, col):
     if (row, col) in processed:
         return
+
+    # printAll()
 
     # discover
     if board[row][col] == '.':
@@ -65,21 +86,53 @@ def process(row, col):
                     matches+=1
             if matches == 4:
                 board[row][col] = char
-    else:
+    if board[row][col] != '.':
         status[row][col] = letters[board[row][col]].copy()
 
     # update neighbors
-    if board[row][col] != '.':
-        processed.add((row, col))
+    for i in range(4):
+        nr = row + deltas[i][0]
+        nc = col + deltas[i][1]
+        if is_out(nr) or is_out(nc):
+            continue
 
-        for i in range(4):
-            nr = row + deltas[i][0]
-            nc = col + deltas[i][1]
-            if out(nr) or out(nc):
-                continue
-
+        if board[row][col] != '.':
+            processed.add((row, col))
             status[nr][nc][(i+2)%4] = status[row][col][i]
+            
+            # connect
+            if status[row][col][i] == PIPE and board[nr][nc] != '.':
+                union((row, col), (nr, nc))
+            
             process(nr, nc)
+        else:
+            # if check two dots are adjacent and connected to the same thing
+            def getNeighborParent(my_row, my_col):
+                assert(board[my_row][my_col] == '.')
+                out = None
+                for i in range(4):
+                    my_nr = my_row + deltas[i][0]
+                    my_nc = my_col + deltas[i][1]
+                    if is_out(my_nr) or is_out(my_nc):
+                        continue
+
+                    if status[my_nr][my_nc][(i+2)%4] == PIPE:
+                        out = (my_nr, my_nc)
+                        assert(board[my_nr][my_nc] != '.')
+                return get_parent(out) if out else None
+            
+            if board[nr][nc] == '.':
+                a = getNeighborParent(row, col)
+                b = getNeighborParent(nr, nc)
+                if a == None or b == None or a != b:
+                    continue
+                # a == b
+                if status[row][col][i] != BLOCKED:
+                    status[row][col][i] = BLOCKED
+                    process(row, col)
+                if status[nr][nc][(i+2)%4] != BLOCKED:
+                    status[nr][nc][(i+2)%4] = BLOCKED
+                    process(nr, nc)
 
 for i in range(n):
     for j in range(n):
@@ -92,11 +145,13 @@ for i in range(n):
         if j == n-1:
             status[i][j][1] = BLOCKED
 
-for i in range(n):
-    for j in range(n):
-        process(i, j)
+# lmao cheesed it
+for _ in range(5):
+    for i in range(n):
+        for j in range(n):
+            process(i, j)
 
-# disp(board)
+disp(board)
 
 total_cost = 0
 for i in range(n):

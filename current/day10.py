@@ -23,7 +23,7 @@ for board in boards:
         return i < 0 or j < 0 or i >= n or j >= m
 
     vis = set()
-    dist = [[100000 for i in range(m)] for i in range(n)]
+    dist = [[100000 for j in range(m)] for i in range(n)]
 
     q = deque()
 
